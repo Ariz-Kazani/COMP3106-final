@@ -36,3 +36,10 @@ If a row has basically no info (for example just `"Hello, 911."`), leave `label`
 - Keep negation words (`not`, `no`, `can't`) untouched in the text since "not breathing" vs "no injuries" changes the whole call.
 - Missing kids are `urgent`. An adult who hasn't checked in yet where the caller is just asking how long to wait before filing a report (with no sign of foul play) is `non_urgent`.
 - If the HF dataset includes random non-call audio like a legislative hearing or an answering machine loop, label it `non_urgent`.
+
+## Synthetic examples
+
+Since almost all HF calls are emergencies, we add synthetic rows straight into `data/incidents.csv` for normal non-emergencies, vague calls, and some extra urgent phrasings:
+- use `source = synthetic`, `is_synthetic = 1`, and IDs like `synth_0000`, `synth_0001`, etc.
+- write every row from scratch (no copy-pasted templates or near-duplicates) so train and test don't leak similar examples
+- keep `source` and `is_synthetic` in the CSV so `evaluate.py` can score real HF calls on their own (synthetic rows are never used as test data)
