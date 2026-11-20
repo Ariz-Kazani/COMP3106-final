@@ -4,7 +4,7 @@ Quick rules so all three of us label `data/incidents.csv` the same way.
 
 ## Allowed labels
 
-Use `urgent`, `non_urgent`, or `uncertain` when a call does not give enough context to decide.
+Only use `urgent` or `non_urgent`. Do not put `ESCALATE` or `uncertain` in the CSV. Escalation is an output of the model (the reject option in `triage/models.py`), not a class label.
 
 ## When to label `urgent`
 
@@ -25,3 +25,14 @@ Use `non_urgent` when nobody is hurt or in immediate danger:
 - minor past property issues (stolen bike from last week, recovered purse, locked keys in car, road debris)
 - traffic delays, noise complaints, parking issues, or nuisance calls
 - someone calmly turning themselves in for an older offense with no weapon or threat
+
+## Empty transcripts
+
+If a row has basically no info (for example just `"Hello, 911."`), leave `label` empty so `load_data` drops it.
+
+## Borderline cases
+
+- When unsure, lean toward `urgent` if there is any mention of injury, a weapon, someone crying for help, or a missing child. Missing a real emergency is way worse than an extra dispatch.
+- Keep negation words (`not`, `no`, `can't`) untouched in the text since "not breathing" vs "no injuries" changes the whole call.
+- Missing kids are `urgent`. An adult who hasn't checked in yet where the caller is just asking how long to wait before filing a report (with no sign of foul play) is `non_urgent`.
+- If the HF dataset includes random non-call audio like a legislative hearing or an answering machine loop, label it `non_urgent`.
