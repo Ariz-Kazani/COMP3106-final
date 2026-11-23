@@ -1,5 +1,6 @@
 import numpy as np
 from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import NearestNeighbors
 from sklearn.pipeline import make_pipeline
 
 from triage.data import STOP_WORDS, make_vectorizer
@@ -36,3 +37,37 @@ class LogReg:
 
     def decide(self, texts):
         return np.where(self.p_urgent(texts) >= 0.5, URGENT, NON_URGENT).astype(object)
+
+
+class Knn3:
+    name = "knn3_similarity"
+    K = 3
+
+    def __init__(self, threshold=0.20, stop_words=None, sublinear_tf=False):
+        self.threshold = threshold
+        self.stop_words = stop_words
+        self.sublinear_tf = sublinear_tf
+
+    def build_index(self, texts, labels):
+        vec = make_vectorizer(stop_words=self.stop_words, sublinear_tf=self.sublinear_tf)
+        nn = NearestNeighbors(n_neighbors=self.K, metric="cosine").fit(vec.fit_transform(list(texts)))
+        return vec, nn, np.asarray(labels)
+
+    def neighbours(self, texts, index=None):
+        vec, nn, labels = index or self.index
+        dist, idx = nn.kneighbors(vec.transform(list(texts)))
+        return 1 - dist, idx, (labels[idx] == "urgent").sum(1)
+
+    @staticmethod
+    def _decide(sims, votes, t):
+        d = np.where(votes == Knn3.K, URGENT, NON_URGENT).astype(object)
+        d[sims.mean(1) < t] = ESCALATE
+        return d
+
+    def fit(self, df):
+        self.index = self.build_index(df.text, df.label)
+        return self
+
+    def decide(self, texts):
+        sims, _, votes = self.neighbours(texts)
+        return self._decide(sims, votes, self.threshold)
