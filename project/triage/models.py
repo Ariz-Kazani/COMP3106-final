@@ -21,9 +21,12 @@ class AlwaysUrgent:
 class LogReg:
     MAX_ITER = 5000
 
-    def __init__(self, name="logreg", class_weight=None):
+    def __init__(self, name="logreg", class_weight=None, reject=False, t_low=0.35, t_high=0.65):
         self.name = name
         self.class_weight = class_weight
+        self.reject = reject
+        self.t_low = t_low if reject else 0.5
+        self.t_high = t_high if reject else 0.5
 
     def fit(self, df):
         vec = make_vectorizer(sublinear_tf=True, stop_words=STOP_WORDS)
@@ -36,7 +39,8 @@ class LogReg:
         return self.pipe.predict_proba(list(texts))[:, idx]
 
     def decide(self, texts):
-        return np.where(self.p_urgent(texts) >= 0.5, URGENT, NON_URGENT).astype(object)
+        p = self.p_urgent(texts)
+        return np.select([p < self.t_low, p >= self.t_high], [NON_URGENT, URGENT], ESCALATE).astype(object)
 
 
 class Knn3:
