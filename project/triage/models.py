@@ -3,7 +3,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import NearestNeighbors
 from sklearn.pipeline import make_pipeline
 
+from triage.cv import stratified_folds
 from triage.data import STOP_WORDS, make_vectorizer
+from triage.metrics import COSTS, best_thresholds
 
 URGENT, NON_URGENT, ESCALATE = "URGENT", "NON_URGENT", "ESCALATE"
 
@@ -21,22 +23,32 @@ class AlwaysUrgent:
 class LogReg:
     MAX_ITER = 5000
 
-    def __init__(self, name="logreg", class_weight=None, reject=False, t_low=0.35, t_high=0.65):
-        self.name = name
-        self.class_weight = class_weight
-        self.reject = reject
-        self.t_low = t_low if reject else 0.5
-        self.t_high = t_high if reject else 0.5
+    def __init__(self, name, class_weight=None, reject=False, costs=COSTS):
+        self.name, self.class_weight, self.reject, self.costs = name, class_weight, reject, costs
+        self.t_low = self.t_high = 0.5
 
-    def fit(self, df):
+    def _fit(self, texts, labels):
         vec = make_vectorizer(sublinear_tf=True, stop_words=STOP_WORDS)
         clf = LogisticRegression(class_weight=self.class_weight, max_iter=self.MAX_ITER)
-        self.pipe = make_pipeline(vec, clf).fit(list(df.text), list(df.label))
+        return make_pipeline(vec, clf).fit(list(texts), list(labels))
+
+    def fit(self, df):
+        df = df.reset_index(drop=True)
+        if self.reject:
+            p = np.zeros(len(df))
+            for tr, va in stratified_folds(df):
+                p[va] = self._urgent_proba(self._fit(df.text.iloc[tr], df.label.iloc[tr]), df.text.iloc[va])
+            hf = (df.source == "hf").to_numpy()
+            self.t_low, self.t_high = best_thresholds(p[hf], df.label[hf], self.costs)
+        self.pipe = self._fit(df.text, df.label)
         return self
 
+    @staticmethod
+    def _urgent_proba(pipe, texts):
+        return pipe.predict_proba(list(texts))[:, list(pipe.classes_).index("urgent")]
+
     def p_urgent(self, texts):
-        idx = list(self.pipe.classes_).index("urgent")
-        return self.pipe.predict_proba(list(texts))[:, idx]
+        return self._urgent_proba(self.pipe, texts)
 
     def decide(self, texts):
         p = self.p_urgent(texts)
@@ -75,3 +87,13 @@ class Knn3:
     def decide(self, texts):
         sims, _, votes = self.neighbours(texts)
         return self._decide(sims, votes, self.threshold)
+
+
+def systems(costs=COSTS):
+    return [
+        AlwaysUrgent(),
+        Knn3(),
+        LogReg("logreg"),
+        LogReg("logreg_balanced", "balanced"),
+        LogReg("logreg_cost_reject", "balanced", reject=True, costs=costs),
+    ]
