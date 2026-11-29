@@ -58,11 +58,11 @@ class LogReg:
 class Knn3:
     name = "knn3_similarity"
     K = 3
+    THRESHOLD_GRID = np.round(np.arange(0, 0.61, 0.02), 2)
+    MAX_ESC = 0.3
 
-    def __init__(self, threshold=0.20, stop_words=None, sublinear_tf=False):
-        self.threshold = threshold
-        self.stop_words = stop_words
-        self.sublinear_tf = sublinear_tf
+    def __init__(self, stop_words=None, sublinear_tf=False):
+        self.stop_words, self.sublinear_tf = stop_words, sublinear_tf
 
     def build_index(self, texts, labels):
         vec = make_vectorizer(stop_words=self.stop_words, sublinear_tf=self.sublinear_tf)
@@ -76,11 +76,25 @@ class Knn3:
 
     @staticmethod
     def _decide(sims, votes, t):
-        d = np.where(votes == Knn3.K, URGENT, NON_URGENT).astype(object)
+        d = np.where(votes >= Knn3.K // 2 + 1, URGENT, NON_URGENT).astype(object)
         d[sims.mean(1) < t] = ESCALATE
         return d
 
     def fit(self, df):
+        df = df.reset_index(drop=True)
+        y, sims, votes = df.label.to_numpy(), np.zeros((len(df), self.K)), np.zeros(len(df), int)
+        for tr, va in stratified_folds(df):
+            index = self.build_index(df.text.iloc[tr], df.label.iloc[tr])
+            sims[va], _, votes[va] = self.neighbours(df.text.iloc[va], index)
+
+        def rank(t):
+            d = self._decide(sims, votes, t)
+            auto = d != ESCALATE
+            esc = 1 - auto.mean()
+            acc = np.mean((d[auto] == URGENT) == (y[auto] == "urgent")) if auto.any() else 0
+            return esc > self.MAX_ESC, np.mean(d[y == "urgent"] == NON_URGENT), -acc, esc
+
+        self.threshold = min(self.THRESHOLD_GRID, key=rank)
         self.index = self.build_index(df.text, df.label)
         return self
 
