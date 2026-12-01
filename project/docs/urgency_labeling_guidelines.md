@@ -42,4 +42,4 @@ If a row has basically no info (for example just `"Hello, 911."`), leave `label`
 Since almost all HF calls are emergencies, we add synthetic rows straight into `data/incidents.csv` for normal non-emergencies, vague calls, and some extra urgent phrasings:
 - use `source = synthetic`, `is_synthetic = 1`, and IDs like `synth_0000`, `synth_0001`, etc.
 - write every row from scratch (no copy-pasted templates or near-duplicates) so train and test don't leak similar examples
-- keep `source` and `is_synthetic` in the CSV so `evaluate.py` can score real HF calls on their own (synthetic rows are never used as test data)
+- keep `source` and `is_synthetic` in the CSV so `run_experiments.py` can score real HF calls on their own (synthetic rows are never used as test data)
