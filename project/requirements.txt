@@ -1,6 +1,8 @@
-numpy>=2.0
-pandas>=2.0
-scikit-learn>=1.5
-matplotlib>=3.9
+# Tested with Python 3.13 on Windows.
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.9.1
+matplotlib==3.11.2
+pytest==9.2.0
 # Optional: only needed to rebuild data/incidents.csv from Hugging Face.
 # datasets>=3.0
