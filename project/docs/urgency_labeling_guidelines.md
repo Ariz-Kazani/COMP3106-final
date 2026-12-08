@@ -4,7 +4,7 @@ Quick rules so all three of us label `data/incidents.csv` the same way.
 
 ## Allowed labels
 
-Only use `urgent` or `non_urgent`. Do not put `ESCALATE` or `uncertain` in the CSV. Escalation is an output of the model (the reject option in `triage/models.py`), not a class label.
+Only use `urgent` or `non_urgent`. Do not put `ESCALATE` or `uncertain` in the CSV. Escalation is an output of the model (the reject option in `triage.py`), not a class label.
 
 ## When to label `urgent`
 
@@ -28,7 +28,7 @@ Use `non_urgent` when nobody is hurt or in immediate danger:
 
 ## Empty transcripts
 
-If a row has basically no info (for example just `"Hello, 911."`), leave `label` empty so `load_data` drops it.
+If a row has basically no info (for example just `"Hello, 911."`), leave `label` empty so `load_data` in `triage.py` drops it.
 
 ## Borderline cases
 
@@ -43,3 +43,4 @@ Since almost all HF calls are emergencies, we add synthetic rows straight into `
 - use `source = synthetic`, `is_synthetic = 1`, and IDs like `synth_0000`, `synth_0001`, etc.
 - write every row from scratch (no copy-pasted templates or near-duplicates) so train and test don't leak similar examples
 - keep `source` and `is_synthetic` in the CSV so `run_experiments.py` can score real HF calls on their own (synthetic rows are never used as test data)
+
