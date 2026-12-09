@@ -5,4 +5,5 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
-project/results/
+results/*.tmp
+# results/ is committed so the README numbers can be checked without rerunning.
